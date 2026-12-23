@@ -81,6 +81,7 @@ section {
 .masthead p a,
 .jump a,
 .crumb a {
+  display: inline-block;
   margin-right: 1.2rem;
 }
 
@@ -100,6 +101,7 @@ section {
 /* The contents table */
 .weeks {
   width: 100%;
+  max-width: 46rem;
   margin-top: 1rem;
   border-collapse: collapse;
 }
@@ -137,7 +139,7 @@ section {
 }
 
 .none {
-  color: #8b9691;
+  color: #66716c;
 }
 
 /* The back-of-book index */
