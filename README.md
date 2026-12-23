@@ -1,10 +1,12 @@
 # aws-deepdive
 
-Weekly AWS digests and topic deep-dives. GitHub Actions collects daily, builds a digest every Monday, and ships the result to GitHub Pages.
+An index of 1,129 AWS announcements, blog posts, security bulletins and releases from the first half of 2026, by week and by service.
 
-Primary focus is identity / auth (IAM Roles Anywhere, IAM Identity Center, STS, SCPs, workload identity). Security bulletins, cloud-wide What's New, and the AWS SDK / CLI release stream ride along.
+<https://0-draft.github.io/aws-deepdive/>
 
-Site: <https://0-draft.github.io/aws-deepdive/>
+A script collected them daily from 17 May to 23 June 2026. Collection has stopped and the schedules are off; the pipeline below still runs by hand.
+
+The site in `web/` reads `tracks/*/data/scored.json`. It counts an entry once even when two tracks filed it, and dates security bulletins by the publication date in their text, because the feed only gave the day it was read.
 
 ## Tracks
 
@@ -41,10 +43,10 @@ tracks/<name>/
   ci.yml                           # PR + push to main: lint / test / build
   codeql.yml                       # CodeQL SAST (python + js/ts)
   audit.yml                        # pip-audit + npm audit + license report
-  daily-update.yml                 # 06:00 UTC, matrix.track
-  weekly-digest.yml                # Mon 08:00 UTC
+  daily-update.yml                 # manual, matrix.track
+  weekly-digest.yml                # manual
   deploy-pages.yml                 # push to main → Pages
-web/                               # Astro 6 + Tailwind v4 + recharts (React island)
+web/                               # Astro, static pages, no client-side JavaScript
 ```
 
 ## Local
@@ -61,7 +63,7 @@ make -C tracks/iam weekly          # single track, weekly mode
 cd web && npm install && npm run build
 ```
 
-Python 3.12 / Node 22+ (Astro 6 requirement).
+Python 3.12 / Node 22+.
 
 ## CI
 
@@ -70,8 +72,8 @@ Python 3.12 / Node 22+ (Astro 6 requirement).
 | `ci.yml`            | PR + push to `main` (code paths only)  | ruff, astro check, markdownlint, actionlint, pytest+coverage, builds        |
 | `codeql.yml`        | PR + push to `main` + weekly cron      | CodeQL SAST for Python and TS/JS                                            |
 | `audit.yml`         | weekly cron + manual + deps PR         | `pip-audit`, `npm audit --audit-level=high`, license report (copyleft gate) |
-| `daily-update.yml`  | 06:00 UTC cron                         | per-track collect / score / report; commits artefacts to `main`             |
-| `weekly-digest.yml` | Mon 08:00 UTC cron                     | per-track weekly digest; commits artefact to `main`                         |
+| `daily-update.yml`  | manual                                 | per-track collect / score / report; commits artefacts to `main`             |
+| `weekly-digest.yml` | manual                                 | per-track weekly digest; commits artefact to `main`                         |
 | `deploy-pages.yml`  | push to `main` (web/, tracks/ changes) | builds `web/dist` and publishes to GitHub Pages                             |
 
 PRs into `main` should be gated by branch protection requiring `ci.yml` jobs to pass. Configure once in repo Settings → Branches.
