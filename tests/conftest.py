@@ -4,10 +4,23 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from awsdd import config
+from awsdd import config, normalize, report, score
 
 FIXTURES = Path(__file__).parent / "fixtures"
 NOW = datetime(2026, 5, 17, 12, 0, 0, tzinfo=UTC)
+
+
+class _Clock(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return NOW.astimezone(tz)
+
+
+@pytest.fixture(autouse=True)
+def frozen_clock(monkeypatch):
+    """Fixture dates are fixed, so "now" has to be too: retention would prune them otherwise."""
+    for module in (normalize, report, score):
+        monkeypatch.setattr(module, "datetime", _Clock)
 
 
 @pytest.fixture
