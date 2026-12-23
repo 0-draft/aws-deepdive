@@ -1,0 +1,44 @@
+---
+import "@fontsource-variable/source-serif-4";
+import "../styles/site.css";
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const home = Astro.url.pathname.replace(/\/$/, "") === base;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 3h22v26H5z' fill='%23173f35'/%3E%3Cpath d='M10 9h12M10 15h12M10 21h7' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    {
+      !home && (
+        <nav class="crumb" aria-label="Archive">
+          <a href={`${base}/`}>AWS, first half of 2026</a>
+          <a href={`${base}/#weeks`}>Weeks</a>
+          <a href={`${base}/#services`}>Services</a>
+        </nav>
+      )
+    }
+    <main><slot /></main>
+    <footer>
+      <p>
+        Titles belong to AWS and the projects named, and link to the original.{" "}
+        <a href="https://github.com/0-draft/aws-deepdive">Data and source on GitHub</a>.
+      </p>
+    </footer>
+  </body>
+</html>

@@ -1,70 +1,105 @@
 ---
-import Base from "../layouts/Base.astro";
-import TrackCard from "../components/TrackCard.astro";
-import ItemRow from "../components/ItemRow.astro";
-import TrendChart from "../components/TrendChart.tsx";
-import {
-  loadAll,
-  loadReports,
-  loadScored,
-  tracks,
-  weeklyVolume,
-} from "../lib/data";
+import Page from "../layouts/Page.astro";
+import { day, entries, from, KINDS, services, to, weekLabel, weekPage, weeks } from "../lib/archive";
 
-const all = loadAll();
-const top = [...all].sort((a, b) => b.score - a.score).slice(0, 12);
-const volume = weeklyVolume(all).slice(-16);
-const cards = tracks().map((track) => {
-  const items = loadScored(track);
-  const weekly = loadReports(track, "weekly");
-  const daily = loadReports(track, "daily");
-  return { track, total: items.length, latest: weekly[0] ?? daily[0] };
-});
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const count = (week: string, kind: string) =>
+  entries.filter((e) => weekPage(e) === week && e.kind === kind).length;
+const total = (kind: string) => entries.filter((e) => e.kind === kind).length;
+const letters = [...new Set(services.map((s) => s.sort[0].toUpperCase()))];
+const n = (x: number) => x.toLocaleString("en-US");
 ---
-<Base title="home">
-  <section class="mb-10">
-    <h1 class="text-2xl mb-2">AWS deep-dive</h1>
-    <p class="text-sm text-white/60 max-w-2xl">
-      Weekly digests and topic deep-dives across IAM, security, what's-new, and the AWS toolchain.
-      Auto-collected from public RSS and GitHub release feeds; scored by freshness, keyword match, source weight, and severity.
+
+<Page
+  title="AWS, first half of 2026: an index of announcements"
+  description={`${n(entries.length)} AWS announcements, blog posts, security bulletins and releases, indexed by week and by service.`}
+>
+  <header class="masthead">
+    <h1>AWS, first half of 2026</h1>
+    <p>
+      {n(entries.length)} announcements, blog posts, security bulletins and releases, indexed by week
+      and by service. A script gathered them from {day(from)} to {day(to, true)}. It has stopped, and
+      nothing new will be added.
+    </p>
+    <p><a href="#weeks">By week</a> <a href="#services">By service</a> <a href="#about">How it was made</a></p>
+  </header>
+
+  <section id="weeks" aria-labelledby="weeks-h">
+    <h2 id="weeks-h">Weeks</h2>
+    <p class="note">
+      News feeds only reach back a few weeks, so the early weeks hold little besides releases.
+    </p>
+    <table class="weeks">
+      <thead>
+        <tr>
+          <th scope="col">Week</th>
+          {KINDS.map((k) => <th scope="col">{k.name}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {
+          weeks.map((w) => (
+            <tr>
+              <th scope="row">
+                <a href={`${base}/week/${w}/`}>{w === "earlier" ? "Before 2026" : weekLabel(w)}</a>
+              </th>
+              {KINDS.map((k) => {
+                const c = count(w, k.id);
+                return (
+                  <td data-label={k.name} class={c ? undefined : "none"}>
+                    {c ? <a href={`${base}/week/${w}/#${k.id}`}>{c}</a> : "0"}
+                  </td>
+                );
+              })}
+            </tr>
+          ))
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">Total</th>
+          {KINDS.map((k) => <td data-label={k.name}>{n(total(k.id))}</td>)}
+        </tr>
+      </tfoot>
+    </table>
+  </section>
+
+  <section id="services" aria-labelledby="services-h">
+    <h2 id="services-h">Services</h2>
+    <p class="note">
+      Everything except releases, filed by the services named in the title or tags. An entry can be in
+      more than one place, and some are in none.
+    </p>
+    <div class="index">
+      {
+        letters.map((l) => (
+          <div>
+            <h3>{l}</h3>
+            <ul>
+              {services
+                .filter((s) => s.sort[0].toUpperCase() === l)
+                .map((s) => (
+                  <li>
+                    <a href={`${base}/service/${s.slug}/`}>{s.sort}</a> {s.entries.length}
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section id="about" aria-labelledby="about-h">
+    <h2 id="about-h">How it was made</h2>
+    <p>
+      A daily job read the AWS What's New feed, five AWS blogs, the security bulletins and the GitHub
+      releases of the CDK, SAM CLI, SDKs and a few identity projects. Nobody picked or
+      summarized the entries.
+    </p>
+    <p>
+      Entries are dated by when they were published. The bulletin feed did not carry that date, so it
+      was read from the text of each bulletin.
     </p>
   </section>
-
-  <section class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-10">
-    {cards.map((c) => (
-      <div class="md:col-span-3">
-        <TrackCard track={c.track} latest={c.latest} total={c.total} />
-      </div>
-    ))}
-
-    <div class="md:col-span-8 rounded-xl border border-white/10 bg-white/[0.02] p-5">
-      <div class="flex items-baseline justify-between mb-3">
-        <h3 class="text-sm mono text-white/80">items per ISO week · all tracks</h3>
-        <span class="text-[10px] mono text-white/40">{volume.length} weeks</span>
-      </div>
-      <TrendChart client:only="react" data={volume} />
-    </div>
-
-    <div class="md:col-span-4 rounded-xl border border-white/10 bg-white/[0.02] p-5">
-      <h3 class="text-sm mono text-white/80 mb-3">pipeline</h3>
-      <ol class="text-xs text-white/60 space-y-1 mono">
-        <li>1. collect RSS + GH releases</li>
-        <li>2. normalize, dedupe by URL hash</li>
-        <li>3. score (freshness · kw · source · severity)</li>
-        <li>4. emit daily + weekly Markdown</li>
-        <li>5. Astro rebuilds this site on push</li>
-      </ol>
-    </div>
-  </section>
-
-  <section>
-    <h2 class="text-sm mono text-white/80 mb-3">top items across all tracks</h2>
-    {top.length === 0 ? (
-      <p class="text-sm text-white/40 italic">No items yet — wait for the next CI run.</p>
-    ) : (
-      <ul>
-        {top.map((item) => <ItemRow item={item} showTrack />)}
-      </ul>
-    )}
-  </section>
-</Base>
+</Page>
