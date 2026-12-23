@@ -1,0 +1,24 @@
+---
+import { day, type Entry } from "../lib/archive";
+
+interface Props {
+  entries: Entry[];
+  showSource?: boolean;
+  showYear?: boolean;
+}
+const { entries, showSource = false, showYear = false } = Astro.props;
+---
+
+<ul class="entries">
+  {
+    entries.map((e) => (
+      <li>
+        <time datetime={e.date}>{day(e.date, showYear)}</time>
+        <span>
+          <a href={e.url}>{e.title}</a>
+          {showSource && <small>{e.source}</small>}
+        </span>
+      </li>
+    ))
+  }
+</ul>

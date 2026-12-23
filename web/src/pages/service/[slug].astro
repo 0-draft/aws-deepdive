@@ -1,0 +1,20 @@
+---
+import Entries from "../../components/Entries.astro";
+import Page from "../../layouts/Page.astro";
+import { services } from "../../lib/archive";
+
+export function getStaticPaths() {
+  return services.map((service) => ({ params: { slug: service.slug }, props: { service } }));
+}
+const { service } = Astro.props;
+const n = service.entries.length;
+---
+
+<Page
+  title={`${service.name}: AWS index, first half of 2026`}
+  description={`${n} AWS announcements, posts and bulletins that name ${service.name}.`}
+>
+  <h1>{service.name}</h1>
+  <p class="note">{n === 1 ? "1 entry" : `${n} entries`}, newest first.</p>
+  <Entries entries={service.entries} showSource showYear />
+</Page>
